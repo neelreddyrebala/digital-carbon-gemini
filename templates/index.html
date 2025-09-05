@@ -1,0 +1,240 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Digital Carbon Footprint</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root{
+      --bg:#0b0d12; --card:#121826; --muted:#8CA3B0; --accent:#7DD3FC; --green:#34d399; --red:#f87171;
+      --text:#E6EDF3; --border:#223047;
+    }
+    *{box-sizing:border-box}
+    body { font-family: Inter, system-ui, Arial, sans-serif; margin: 0; background: var(--bg); color: var(--text); }
+    header { padding: 28px 20px 8px; max-width:1100px; margin:0 auto; }
+    h1 { font-weight:800; letter-spacing:.3px; margin:0 0 8px }
+    .sub { color: var(--muted); margin:0 0 16px; }
+    .wrap { max-width:1100px; margin: 0 auto; padding: 0 20px 60px; }
+
+    .grid { display:grid; gap:16px; grid-template-columns: repeat(12, 1fr); }
+    .card { background: var(--card); border:1px solid var(--border); border-radius:16px; padding:16px; }
+    .span-3{ grid-column: span 3; } .span-4{ grid-column: span 4; } .span-6{ grid-column: span 6; } .span-12{ grid-column: span 12; }
+    @media (max-width: 960px){ .span-3,.span-4,.span-6{ grid-column: span 12; } }
+
+    label { display:block; font-weight:600; margin-bottom:6px; }
+    input, select, button { width:100%; padding:.7rem .8rem; font-size:1rem; border-radius:12px; border:1px solid var(--border); background:#0e1422; color: var(--text); }
+    button { cursor:pointer; background: linear-gradient(90deg, #3b82f6, #06b6d4); border:none; font-weight:700; letter-spacing:.3px; }
+    button[disabled]{ opacity:.6; cursor:wait; }
+
+    .kpi{ display:flex; gap:14px; align-items:center; }
+    .kpi h2{ margin:0; font-size:1.8rem; }
+    .muted{ color: var(--muted); font-size:.95rem; }
+    .row{ display:flex; gap:12px; flex-wrap:wrap; }
+    .pill{ padding:6px 10px; border-radius:999px; border:1px solid var(--border); color:var(--muted); }
+    .eq{ display:grid; gap:8px; }
+    .eq div{ background:#0e1422; border:1px dashed var(--border); padding:10px; border-radius:12px; }
+    pre{ white-space:pre-wrap; }
+
+    footer{ color:var(--muted); padding:18px 20px; max-width:1100px; margin:16px auto 60px; border-top:1px solid var(--border); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Digital Carbon Footprint</h1>
+    <p class="sub">Estimate your footprint, see a clean breakdown, and get Gemini-powered tips. No sign-up, no storage.</p>
+  </header>
+
+  <div class="wrap">
+    <div class="grid">
+      <div class="card span-3">
+        <label>Period</label>
+        <select id="period">
+          <option value="month" selected>Month</option>
+          <option value="week">Week</option>
+          <option value="day">Day</option>
+          <option value="year">Year</option>
+        </select>
+        <p class="muted" style="margin-top:8px">All inputs are interpreted per selected period.</p>
+      </div>
+
+      <div class="card span-3">
+        <h3>⚡ Electricity</h3>
+        <label id="lab_kwh">kWh per month</label>
+        <input id="electricity_kwh" type="number" step="0.1" value="220" />
+      </div>
+
+      <div class="card span-3">
+        <h3>🚌 Commute</h3>
+        <label>Mode</label>
+        <select id="commute_mode">
+          <option>car</option>
+          <option>bus</option>
+          <option>train</option>
+          <option>none</option>
+        </select>
+        <label>Km per day</label>
+        <input id="commute_km_per_day" type="number" step="0.1" value="12" />
+        <label id="lab_commute_days">Days per month</label>
+        <input id="commute_days" type="number" value="20" />
+      </div>
+
+      <div class="card span-3">
+        <h3>✈️ Flights</h3>
+        <label id="lab_short">Short-haul km (this period)</label>
+        <input id="flight_short_km" type="number" step="1" value="0" />
+        <label id="lab_long">Long-haul km (this period)</label>
+        <input id="flight_long_km" type="number" step="1" value="0" />
+      </div>
+
+      <div class="card span-4">
+        <h3>🥗 Diet</h3>
+        <label>Type</label>
+        <select id="diet">
+          <option>mixed</option>
+          <option>meat</option>
+          <option>veg</option>
+        </select>
+        <label id="lab_diet_days">Days with this diet (this period)</label>
+        <input id="diet_days" type="number" value="30" />
+      </div>
+
+      <div class="card span-4">
+        <h3>💻 Devices</h3>
+        <label>Laptop hours (this period)</label>
+        <input id="laptop_hours" type="number" step="1" value="60" />
+        <label>Phone hours (this period)</label>
+        <input id="phone_hours" type="number" step="1" value="90" />
+      </div>
+
+      <div class="card span-4">
+        <h3>Calculate</h3>
+        <button id="calc">Run estimate</button>
+        <div class="row" style="margin-top:10px;">
+          <span class="pill">No storage</span>
+          <span class="pill">Fast & lightweight</span>
+          <span class="pill">Gemini tips 🤖</span>
+        </div>
+      </div>
+
+      <div id="results" class="span-12" style="display:none;">
+        <div class="grid">
+          <div class="card span-4">
+            <div class="kpi">
+              <h2 id="kpi_selected">—</h2>
+            </div>
+            <div class="muted" id="kpi_selected_lbl">Selected period</div>
+          </div>
+          <div class="card span-4">
+            <div class="kpi">
+              <h2 id="kpi_month">—</h2>
+            </div>
+            <div class="muted">Monthly equivalent</div>
+          </div>
+          <div class="card span-4">
+            <div class="kpi">
+              <h2 id="kpi_year">—</h2>
+            </div>
+            <div class="muted">Annual equivalent</div>
+          </div>
+
+          <div class="card span-6">
+            <h3>Breakdown by category</h3>
+            <canvas id="bar"></canvas>
+          </div>
+
+          <div class="card span-6">
+            <h3>Fun equivalents</h3>
+            <div class="eq">
+              <div>🚗 ≈ <b id="eq_car">—</b> km driven by a small car / year</div>
+              <div>🌳 ≈ <b id="eq_tree">—</b> tree-years to absorb your annual total</div>
+            </div>
+          </div>
+
+          <div class="card span-12">
+            <h3>Gemini Summary</h3>
+            <pre id="summary"></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="wrap">
+    Emission factors are simplified for demo consistency. Use results directionally. © Your Team
+  </footer>
+
+  <script>
+    const periodEl = document.getElementById('period');
+    const labels = {
+      day:   {kwh:'kWh per day', commute:'Days per day', diet:'Days (this day)', short:'Short-haul km (today)', long:'Long-haul km (today)'},
+      week:  {kwh:'kWh per week', commute:'Days per week', diet:'Days (this week)', short:'Short-haul km (this week)', long:'Long-haul km (this week)'},
+      month: {kwh:'kWh per month', commute:'Days per month', diet:'Days (this month)', short:'Short-haul km (this month)', long:'Long-haul km (this month)'},
+      year:  {kwh:'kWh per year', commute:'Days per year', diet:'Days (this year)', short:'Short-haul km (this year)', long:'Long-haul km (this year)'}
+    };
+    function refreshLabels(){
+      const p = periodEl.value;
+      document.getElementById('lab_kwh').textContent = labels[p].kwh;
+      document.getElementById('lab_commute_days').textContent = labels[p].commute;
+      document.getElementById('lab_diet_days').textContent = labels[p].diet;
+      document.getElementById('lab_short').textContent = labels[p].short;
+      document.getElementById('lab_long').textContent = labels[p].long;
+    }
+    periodEl.addEventListener('change', refreshLabels); refreshLabels();
+
+    let chart;
+    function drawBar(byCat){
+      const ctx = document.getElementById('bar').getContext('2d');
+      const labels = Object.keys(byCat);
+      const data = Object.values(byCat).map(v => Math.round(v * 100) / 100);
+      if(chart) chart.destroy();
+      chart = new Chart(ctx, {
+        type: 'bar',
+        data: { labels, datasets: [{ label: 'kg CO₂e (selected period)', data }] },
+        options: { responsive:true, plugins:{ legend:{ display:false } }, scales:{ y:{ beginAtZero:true } } }
+      });
+    }
+
+    document.getElementById('calc').addEventListener('click', async function(){
+      this.disabled = true; this.textContent = 'Calculating…';
+      const payload = {
+        period: document.getElementById('period').value,
+        electricity_kwh: +document.getElementById('electricity_kwh').value,
+        commute_mode: document.getElementById('commute_mode').value,
+        commute_km_per_day: +document.getElementById('commute_km_per_day').value,
+        commute_days: +document.getElementById('commute_days').value,
+        flight_short_km: +document.getElementById('flight_short_km').value,
+        flight_long_km: +document.getElementById('flight_long_km').value,
+        diet: document.getElementById('diet').value,
+        diet_days: +document.getElementById('diet_days').value,
+        laptop_hours: +document.getElementById('laptop_hours').value,
+        phone_hours: +document.getElementById('phone_hours').value
+      };
+      const res = await fetch('/estimate', {
+        method:'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      this.disabled = false; this.textContent = 'Run estimate';
+      document.getElementById('results').style.display = 'block';
+
+      const p = payload.period;
+      document.getElementById('kpi_selected').textContent = `${data.results.total_kgco2e.toFixed(2)} kg`;
+      document.getElementById('kpi_selected_lbl').textContent = `Selected period (${p})`;
+      document.getElementById('kpi_month').textContent   = `${data.results.monthly.total_kgco2e.toFixed(2)} kg`;
+      document.getElementById('kpi_year').textContent    = `${data.results.annual.total_kgco2e.toFixed(2)} kg`;
+
+      drawBar(data.results.by_category);
+
+      document.getElementById('eq_car').textContent  = Math.round(data.equivalents.car_km).toLocaleString();
+      document.getElementById('eq_tree').textContent = Math.round(data.equivalents.trees_year).toLocaleString();
+
+      document.getElementById('summary').textContent = data.gemini_summary || '(No Gemini summary; set GEMINI_API_KEY)';
+    });
+  </script>
+</body>
+</html>

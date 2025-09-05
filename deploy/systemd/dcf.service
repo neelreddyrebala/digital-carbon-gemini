@@ -1,0 +1,13 @@
+[Unit]
+Description=Digital Carbon Footprint (Gunicorn)
+After=network.target
+
+[Service]
+User=ubuntu
+WorkingDirectory=/home/ubuntu/app
+Environment=GEMINI_API_KEY=PASTE_YOUR_KEY_HERE
+ExecStart=/home/ubuntu/app/.venv/bin/gunicorn -w 2 -b 127.0.0.1:8000 app:app
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
